@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Admin allowlist — only readable by the authorized admin user, writable NEVER from client ──
+    match /adminAllowlist/{email} {
+      allow read: if request.auth != null
+        && request.auth.token.email == 'indiramuttamsetti@gmail.com'
+        && request.auth.token.email == email;
+      allow write: if false; // Manage only via Firebase Console
+    }
+
+    // ── Public readable collections ──
+    match /profile/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /about/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /education/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /skills/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /projects/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /certificates/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /resume/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /siteSettings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /contactInfo/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ── Contact messages — public can create, only admin can read/delete ──
+    match /contactMessages/{docId} {
+      allow create: if isValidContactMessage();
+      allow read, update, delete: if isAdmin();
+    }
+
+    // ── Helper functions ──
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'indiramuttamsetti@gmail.com';
+    }
+
+    function isValidContactMessage() {
+      let data = request.resource.data;
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'read'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.email is string && data.email.matches('.*@.*\\..*')
+        && data.subject is string && data.subject.size() > 0 && data.subject.size() <= 200
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 2000
+        && data.read == false;
+    }
+  }
+}
